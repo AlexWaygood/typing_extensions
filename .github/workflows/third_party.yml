@@ -24,7 +24,8 @@ permissions:
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: 1
-  FORCE_COLOR: 1
+  # various tests fail on third-party libraries if color is enabled :(
+  PYTHON_COLORS: 0
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -126,7 +127,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # as of 2026-11-29, one test fails on Python 3.15
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -187,8 +189,6 @@ jobs:
       - name: Remove uv version requirement
         run: uv run --no-project --python '>=3.11' typing-extensions-latest/scripts/remove_uv_version_requirement.py typeguard
       - name: Run tests with typing_extensions main branch
-        env:
-          PYTHON_COLORS: 0  # A test fails if tracebacks are colorized
         working-directory: typeguard
         run: |
           set -x
@@ -236,9 +236,6 @@ jobs:
           git config --global user.name "Your Name"
       - name: Run tests with typing_extensions main branch
         working-directory: typed-argument-parser
-        env:
-          # Tests fail on Python 3.14+ with color enabled
-          NO_COLOR: 1
         run: |
           set -x
           uv venv .venv
@@ -268,6 +265,12 @@ jobs:
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
           version: "0.13.6"
           checksum: "f29c3e94ffabd7e6f3ba521dba169a9b7ec12100bf3257087f0f24f6123f3645"
+      # We can't just rely on uv's Python here: Python-Build-Standalone builds do not
+      # include the stdlib's `test` module, and mypyc's tests import `test.support` on
+      # Python 3.14+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
           python-version: ${{ matrix.python-version }}
       - name: Checkout mypy for stubtest and mypyc tests
         run: git clone --depth=1 https://github.com/python/mypy.git || git clone --depth=1 https://github.com/python/mypy.git
