@@ -6,7 +6,7 @@
 #
 # Note that we don't run PyPy tests for any third-party library currently,
 # even though several run their tests on PyPY in their own CI. We used to,
-# but they proved too flaky: #321, #351, #$63
+# but they proved too flaky: #321, #351, #463
 
 name: Third-party tests
 
