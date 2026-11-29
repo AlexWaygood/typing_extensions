@@ -3,6 +3,10 @@
 # This helps us spot regressions early,
 # and helps flag when third-party libraries are making incorrect assumptions
 # that might cause them to break when we cut a new release.
+#
+# Note that we don't run PyPy tests for any third-party library currently,
+# even though several run their tests on PyPY in their own CI. We used to,
+# but they proved too flaky: #321, #351, #$63
 
 name: Third-party tests
 
@@ -44,9 +48,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PyPy is deliberately omitted here,
-        # since pydantic's tests intermittently segfault on PyPy,
-        # and it's nothing to do with typing_extensions
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -235,6 +236,9 @@ jobs:
           git config --global user.name "Your Name"
       - name: Run tests with typing_extensions main branch
         working-directory: typed-argument-parser
+        env:
+          # Override the workflow environment variable or tests fail on Python 3.14+
+          FORCE_COLOR: 0
         run: |
           set -x
           uv venv .venv
@@ -333,8 +337,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PyPy is deliberately omitted here, since SQLAlchemy's tests
-        # fail on PyPy for reasons unrelated to typing_extensions.
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         checkout-ref: [ "main", "rel_2_0" ]
     # sqlalchemy tests fail when using the Ubuntu 24.04 runner
